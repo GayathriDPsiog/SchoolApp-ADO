@@ -1,6 +1,37 @@
-@SchoolApp.Api_HostAddress = http://localhost:5178
+@baseUrl = https://localhost:7010
 
-GET {{SchoolApp.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+### Register a teacher
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
 
-###
+{
+  "fullName": "Test Teacher",
+  "dateOfBirth": "1985-01-20",
+  "designation": "Teacher",
+  "email": "teacher@test.com",
+  "password": "Teacher@123"
+}
+
+### Register a student
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "Test Student",
+  "dateOfBirth": "2004-05-10",
+  "designation": "Student",
+  "email": "student@test.com",
+  "password": "Student@123"
+}
+
+### Login as teacher
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "teacher@test.com", "password": "Teacher@123" }
+
+### Wrong password -> expect 401
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "teacher@test.com", "password": "wrong" }
