@@ -1,5 +1,9 @@
 @baseUrl = https://localhost:7010
 
+@teacherToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJTY2hvb2xBcHAuQ2xpZW50IiwiaXNzIjoiU2Nob29sQXBwLkFwaSIsImV4cCI6MTc5NjMwMTc0OCwic3ViIjoiNSIsImVtYWlsIjoidGVhY2hlckB0ZXN0LmNvbSIsIm5hbWUiOiJUZXN0IFRlYWNoZXIiLCJyb2xlIjoiVGVhY2hlciIsImlhdCI6MTc5NjI5ODE0OCwibmJmIjoxNzk2Mjk4MTQ4fQ.ONZKPrMqb8Cq-r3i-81TTgrP1_DAfhG49zEXp2_8ZFQ
+@studentToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJTY2hvb2xBcHAuQ2xpZW50IiwiaXNzIjoiU2Nob29sQXBwLkFwaSIsImV4cCI6MTc5NjMwMTg2MSwic3ViIjoiNiIsImVtYWlsIjoic3R1ZGVudEB0ZXN0LmNvbSIsIm5hbWUiOiJUZXN0IFN0dWRlbnQiLCJyb2xlIjoiU3R1ZGVudCIsImlhdCI6MTc5NjI5ODI2MSwibmJmIjoxNzk2Mjk4MjYxfQ.HaTL2CO_J4G_EM3ikKFcQORq72F7uD7DgeEXhqAhjBU
+
+
 ### Register a teacher
 POST {{baseUrl}}/api/auth/register
 Content-Type: application/json
@@ -30,8 +34,73 @@ Content-Type: application/json
 
 { "email": "teacher@test.com", "password": "Teacher@123" }
 
+### Login as student
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "student@test.com", "password": "Student@123" }
+
+
 ### Wrong password -> expect 401
 POST {{baseUrl}}/api/auth/login
 Content-Type: application/json
 
 { "email": "teacher@test.com", "password": "wrong" }
+
+
+
+
+
+### 1. Teacher: list students (expect 200)
+GET {{baseUrl}}/api/users/students
+Authorization: Bearer {{teacherToken}}
+
+### 2. Teacher: CREATE a record (expect 201)
+POST {{baseUrl}}/api/records
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{ "studentId": 6, "subject": "Mathematics", "marks": 87.5, "examDate": "2026-11-15" }
+
+### 3. Student: READ all records (expect 200)
+GET {{baseUrl}}/api/records
+Authorization: Bearer {{studentToken}}
+
+### 4. Teacher: UPDATE record 1 (expect 204; use the recordId from step 2 if different)
+PUT {{baseUrl}}/api/records/4
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{ "studentId": 6, "subject": "Mathematics", "marks": 91, "examDate": "2026-11-15" }
+
+### 5. Student tries to CREATE (expect 403 Forbidden)
+POST {{baseUrl}}/api/records
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{ "studentId": 6, "subject": "Hack", "marks": 100, "examDate": "2026-11-15" }
+
+### 6. No token (expect 401)
+GET {{baseUrl}}/api/records
+
+### 7. Marks out of range (expect 400)
+POST {{baseUrl}}/api/records
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{ "studentId": 6, "subject": "Physics", "marks": 150, "examDate": "2026-11-15" }
+
+### 8. StudentId is a teacher (expect 400)
+POST {{baseUrl}}/api/records
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{ "studentId": 5, "subject": "Physics", "marks": 50, "examDate": "2026-11-15" }
+
+### 9. Teacher: DELETE record 1 (expect 204)
+DELETE {{baseUrl}}/api/records/4
+Authorization: Bearer {{teacherToken}}
+
+### 10. Delete again (expect 404)
+DELETE {{baseUrl}}/api/records/4
+Authorization: Bearer {{teacherToken}}
