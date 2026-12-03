@@ -2,7 +2,7 @@
 // Jasmine tests for AuthController (login + register forms).
 // =====================================================================
 describe('AuthController', function () {
-    var API = 'https://localhost:7010/api';
+    var API = 'https://localhost:44310/api';
     var $controller, $httpBackend, $window, $rootScope;
 
     beforeEach(module('schoolApp'));

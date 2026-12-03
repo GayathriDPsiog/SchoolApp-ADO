@@ -9,7 +9,7 @@
         .module('schoolApp', [])
 
         // One place for the API address (the port from Step 4).
-        .constant('API_BASE_URL', 'https://localhost:7010/api')
+        .constant('API_BASE_URL', 'https://localhost:44310/api')
 
         // Register the HTTP interceptor: it adds the JWT to EVERY request automatically.
         .config(['$httpProvider', function ($httpProvider) {

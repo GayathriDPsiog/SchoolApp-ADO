@@ -4,7 +4,7 @@
 // no running backend needed - the frontend equivalent of Moq.
 // =====================================================================
 describe('authService', function () {
-    var API = 'https://localhost:7010/api';
+    var API = 'https://localhost:44310/api';
     var authService, $httpBackend, $window;
 
     beforeEach(module('schoolApp'));
@@ -70,7 +70,7 @@ describe('authService', function () {
 });
 
 describe('authInterceptor', function () {
-    var API = 'https://localhost:7010/api';
+    var API = 'https://localhost:44310/api';
     var $http, $httpBackend, $window, $rootScope, authService;
 
     beforeEach(module('schoolApp'));

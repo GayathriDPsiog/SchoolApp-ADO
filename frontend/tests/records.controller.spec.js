@@ -4,7 +4,7 @@
 //   - role-based UI (Student vs Teacher)
 // =====================================================================
 describe('RecordsController', function () {
-    var API = 'https://localhost:7010/api';
+    var API = 'https://localhost:44310/api';
     var $controller, $httpBackend, $window, $rootScope, $compile;
 
     var sampleRecords = [
