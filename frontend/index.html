@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en" ng-app="schoolApp">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SchoolApp – Student Records</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <style>
+        [ng-cloak] { display: none !important; }   /* hide {{ }} until AngularJS has loaded */
+    </style>
+</head>
+
+<!-- ShellController: navbar + decides which screen to show -->
+<body class="bg-light" ng-controller="ShellController as shell" ng-cloak>
+
+<nav class="navbar navbar-dark bg-primary mb-4">
+    <div class="container">
+        <span class="navbar-brand">SchoolApp</span>
+        <div ng-if="shell.session" class="text-white d-flex align-items-center gap-2">
+            <span id="currentUser">{{ shell.session.fullName }}</span>
+            <span id="currentRole" class="badge bg-light text-primary">{{ shell.session.role }}</span>
+            <button id="logoutButton" class="btn btn-sm btn-outline-light" ng-click="shell.logout()">Logout</button>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="alert alert-warning" ng-if="shell.notice">{{ shell.notice }}</div>
+
+    <!-- ================= LOGGED OUT: Login / Register ================= -->
+    <div ng-if="!shell.session" ng-controller="AuthController as auth" class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <ul class="nav nav-tabs mb-3">
+                        <li class="nav-item">
+                            <a href="" class="nav-link" ng-class="{ active: auth.mode === 'login' }"
+                               ng-click="auth.switchMode('login')">Login</a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="" class="nav-link" ng-class="{ active: auth.mode === 'register' }"
+                               ng-click="auth.switchMode('register')">Register</a>
+                        </li>
+                    </ul>
+
+                    <div class="alert alert-danger" ng-if="auth.error">{{ auth.error }}</div>
+                    <div class="alert alert-success" ng-if="auth.success">{{ auth.success }}</div>
+
+                    <!-- Login form -->
+                    <form name="loginForm" ng-if="auth.mode === 'login'" ng-submit="auth.login()" novalidate>
+                        <div class="mb-3">
+                            <label class="form-label">Email</label>
+                            <input id="loginEmail" type="email" class="form-control" ng-model="auth.credentials.email" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Password</label>
+                            <input id="loginPassword" type="password" class="form-control" ng-model="auth.credentials.password" required>
+                        </div>
+                        <button id="loginButton" type="submit" class="btn btn-primary w-100"
+                                ng-disabled="loginForm.$invalid || auth.busy">Login</button>
+                    </form>
+
+                    <!-- Register form (requirement §9: Name, DOB, Designation, Email, Password) -->
+                    <form name="registerForm" ng-if="auth.mode === 'register'" ng-submit="auth.register()" novalidate>
+                        <div class="mb-3">
+                            <label class="form-label">Full name</label>
+                            <input id="regName" type="text" class="form-control" ng-model="auth.newUser.fullName" required ng-minlength="2" maxlength="100">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Date of birth</label>
+                            <input id="regDob" type="date" class="form-control" ng-model="auth.newUser.dateOfBirth" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Designation</label>
+                            <select id="regDesignation" class="form-select" ng-model="auth.newUser.designation" required>
+                                <option value="Student">Student</option>
+                                <option value="Teacher">Teacher</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Email</label>
+                            <input id="regEmail" type="email" class="form-control" ng-model="auth.newUser.email" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Password <small class="text-muted">(min 8 characters)</small></label>
+                            <input id="regPassword" type="password" class="form-control" ng-model="auth.newUser.password" required ng-minlength="8">
+                        </div>
+                        <button id="registerButton" type="submit" class="btn btn-success w-100"
+                                ng-disabled="registerForm.$invalid || auth.busy">Create account</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= LOGGED IN: Records ================= -->
+    <div ng-if="shell.session" ng-controller="RecordsController as vm">
+
+        <div class="alert alert-danger" ng-if="vm.error">{{ vm.error }}</div>
+        <div class="alert alert-success" ng-if="vm.message">{{ vm.message }}</div>
+
+        <!-- Teacher only: add / edit form (role-based UI, §11) -->
+        <div id="recordFormCard" class="card shadow-sm mb-4" ng-if="vm.isTeacher">
+            <div class="card-body">
+                <h5 class="card-title">{{ vm.editingId === null ? 'Add record' : 'Edit record #' + vm.editingId }}</h5>
+                <form name="recordForm" class="row g-3" ng-submit="vm.save()" novalidate>
+                    <div class="col-md-4">
+                        <label class="form-label">Student</label>
+                        <select id="recStudent" class="form-select" ng-model="vm.form.studentId" required
+                                ng-options="s.userId as (s.fullName + ' (' + s.email + ')') for s in vm.students">
+                            <option value="">-- select student --</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Subject</label>
+                        <input id="recSubject" type="text" class="form-control" ng-model="vm.form.subject" required maxlength="100">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Marks</label>
+                        <input id="recMarks" type="number" class="form-control" ng-model="vm.form.marks" required min="0" max="100" step="0.01">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Exam date</label>
+                        <input id="recExamDate" type="date" class="form-control" ng-model="vm.form.examDate" required>
+                    </div>
+                    <div class="col-12">
+                        <button id="saveRecordButton" type="submit" class="btn btn-primary" ng-disabled="recordForm.$invalid">
+                            {{ vm.editingId === null ? 'Add' : 'Update' }}
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary ms-2" ng-if="vm.editingId !== null" ng-click="vm.cancelEdit()">Cancel</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Everyone: records table -->
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="card-title mb-0">Student records</h5>
+                    <span class="badge bg-secondary" ng-if="!vm.isTeacher">Read-only view</span>
+                </div>
+
+                <p class="text-muted" ng-if="vm.loading">Loading…</p>
+                <p class="text-muted" ng-if="!vm.loading && vm.records.length === 0">No records yet.</p>
+
+                <table id="recordsTable" class="table table-striped align-middle" ng-if="vm.records.length > 0">
+                    <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Student</th>
+                        <th>Subject</th>
+                        <th>Marks</th>
+                        <th>Exam date</th>
+                        <th ng-if="vm.isTeacher" class="text-end">Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr ng-repeat="r in vm.records track by r.recordId">
+                        <td>{{ r.recordId }}</td>
+                        <td>{{ r.studentName }}</td>
+                        <td>{{ r.subject }}</td>
+                        <td>{{ r.marks | number:2 }}</td>
+                        <td>{{ r.examDate | date:'dd-MM-yyyy' }}</td>
+                        <td ng-if="vm.isTeacher" class="text-end">
+                            <button class="btn btn-sm btn-outline-primary edit-button" ng-click="vm.edit(r)">Edit</button>
+                            <button class="btn btn-sm btn-outline-danger delete-button" ng-click="vm.remove(r)">Delete</button>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- AngularJS first, then the module, then services, then controllers -->
+<script src="node_modules/angular/angular.min.js"></script>
+<script src="app/app.module.js"></script>
+<script src="app/auth.service.js"></script>
+<script src="app/auth.interceptor.js"></script>
+<script src="app/record.service.js"></script>
+<script src="app/api-error.service.js"></script>
+<script src="app/shell.controller.js"></script>
+<script src="app/auth.controller.js"></script>
+<script src="app/records.controller.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "schoolapp-ado-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AngularJS frontend for the SchoolApp ADO.NET Web API",
+  "scripts": {
+    "start": "http-server -p 8080 -c-1",
+    "test": "karma start karma.conf.js --single-run"
+  },
+  "dependencies": {
+    "angular": "1.8.3"
+  },
+  "devDependencies": {
+    "angular-mocks": "1.8.3",
+    "http-server": "^14.1.1",
+    "jasmine-core": "^4.6.0",
+    "karma": "^6.4.4",
+    "karma-chrome-launcher": "^3.2.0",
+    "karma-jasmine": "^5.1.0"
+  }
+}
