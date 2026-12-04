@@ -19,6 +19,7 @@ The API and the frontend are deployed together on **IIS Express** at `https://lo
 | Backend tests | xUnit + Moq (34 tests) |
 | Frontend tests | Jasmine + Karma (ChromeHeadless), `$httpBackend` (21 tests) |
 | Hosting | IIS Express (localhost) – API and frontend on one site |
+| API explorer | Swagger UI (`Swashbuckle.AspNetCore.SwaggerUI` 9.0.x) on the built-in .NET 9 OpenAPI document, with a JWT Authorize button |
 | Source control | Git + GitHub |
 
 ## 2. Architecture
@@ -55,7 +56,7 @@ SchoolApp-ADO/
 │   │   ├── Dtos/                  # request/response shapes with validation attributes
 │   │   ├── Exceptions/            # DataConflictException
 │   │   ├── Models/                # User, AppRoles
-│   │   ├── Services/              # TokenService (JWT)
+│   │   ├── Services/              # TokenService (JWT), BearerSecuritySchemeTransformer (Swagger JWT button)
 │   │   ├── Program.cs             # DI, JWT, CORS, static files, middleware pipeline
 │   │   ├── appsettings.json       # connection string, JWT settings, CORS origins
 │   │   └── SchoolApp.Api.http     # manual API test requests
@@ -140,6 +141,34 @@ Screenshots: `docs/screenshots/step15-iis-*.png`.
 All other methods use the connected `SqlDataReader` approach. `SqlDataAdapter.Fill` has no async version, so this one method is synchronous.
 Verified in `SchoolApp.Api.http` (requests 11 and 12): 200 with JSON for a logged-in user, 401 without a token. Screenshots: `docs/screenshots/step16-adapter-*.png`.
 
+### Swagger UI
+
+An interactive API page is available at `https://localhost:44310/swagger` (Development environment only).
+
+- The OpenAPI document comes from the built-in .NET 9 support (`AddOpenApi` / `MapOpenApi`, served at `/openapi/v1.json`). The page itself is `Swashbuckle.AspNetCore.SwaggerUI`, pinned to 9.0.x: newer major versions depend on Microsoft.OpenApi 2.x and change the OpenAPI types, so the full `Swashbuckle.AspNetCore` generator is not used.
+- `Services/BearerSecuritySchemeTransformer.cs` adds a Bearer (JWT) security scheme to the document. This gives the **Authorize** button and a padlock on every endpoint.
+- How to use it: run `POST /api/auth/login`, copy the token (without quotes), click **Authorize**, paste the token (without the word `Bearer`), then call any endpoint.
+
+Verified in Swagger UI:
+
+| Who | Request | Result |
+|---|---|---|
+| Teacher | `POST /api/auth/login` | 200 + token, role Teacher |
+| Teacher | `GET /api/users/students` | 200 |
+| Teacher | `POST /api/records` with a non-student id | 400 "StudentId must belong to a registered student." |
+| Teacher | `POST /api/records` (valid) | 201, record 1004 |
+| Teacher | `GET /api/records` | 200 |
+| Teacher | `PUT /api/records/1004` | 204, marks changed to 92 |
+| Teacher | `DELETE /api/records/1004` | 204; second delete 404 |
+| Student | `POST /api/auth/login` | 200 + token, role Student |
+| Student | `GET /api/records` | 200 |
+| Student | `POST /api/records` | 403 |
+| Student | `DELETE /api/records/9999` | 403 |
+| Student | `GET /api/users/students` | 403 (Teacher only) |
+| Nobody | `GET /api/records` without a token | 401 |
+
+Screenshots: `docs/screenshots/step17-swagger-*.png`.
+
 ## 8. Testing
 
 ### Backend – xUnit + Moq (34 tests)
@@ -185,6 +214,7 @@ In the Visual Studio PowerShell terminal, use `npm.cmd test` (PowerShell blocks 
 | §7.3 ER design, normalization, joins | `db/01_schema.sql`, `RecordRepository` JOIN |
 | §7.4 Parameterized queries (SQL-injection safe) | every repository method |
 | §7.4 `SqlDataAdapter` + `DataSet` (disconnected access) | `RecordRepository.GetSubjectSummary()`, `GET /api/records/summary` |
+| API testing in Swagger UI (manager's request) | `/swagger`, `BearerSecuritySchemeTransformer`; section 7, "Swagger UI" |
 | §8 JWT, role-based authorization, hashed passwords | `TokenService`, `Program.cs`, `[Authorize]`, `AuthController` |
 | §9 Registration with Name, DOB, Designation, Email, Password | `RegisterDto`, Register form |
 | §10 CRUD (Teacher) / Read (Student) | `RecordsController` |
@@ -204,4 +234,5 @@ In the Visual Studio PowerShell terminal, use `npm.cmd test` (PowerShell blocks 
 | IIS Express HTTPS ports must be 44300–44399 | API runs on `https://localhost:44310` under IIS Express |
 | Frontend should also be deployed on IIS Express | Hosted inside the API site via static files (same origin, no second IIS site, no copied files) |
 | `npm test` blocked in PowerShell (`npm.ps1` execution policy) | Use `npm.cmd test` or Command Prompt; no system setting changed |
+| .NET 9 no longer ships Swashbuckle; newer Swashbuckle (10+) needs Microsoft.OpenApi 2.x | Kept the built-in OpenAPI document and added only `Swashbuckle.AspNetCore.SwaggerUI` 9.0.x for the page; JWT button added with a document transformer |
 | JWT signing key in `appsettings.json` | Acceptable for local development only; production would use User Secrets / environment variables |

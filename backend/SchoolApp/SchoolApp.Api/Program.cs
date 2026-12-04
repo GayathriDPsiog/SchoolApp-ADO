@@ -11,7 +11,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 // ---------- 1. Register services (Dependency Injection) ----------
 builder.Services.AddControllers();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
+});
 builder.Services.AddProblemDetails();
 
 // "When a class asks for IUserRepository, give it a UserRepository"
@@ -58,7 +61,12 @@ var app = builder.Build();
 // ---------- 4. Middleware pipeline (ORDER MATTERS) ----------
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();                // /openapi/v1.json (API description)
+    app.MapOpenApi();
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/openapi/v1.json", "SchoolApp API v1");
+        options.RoutePrefix = "swagger";
+    });// /openapi/v1.json (API description)
 }
 else
 {
