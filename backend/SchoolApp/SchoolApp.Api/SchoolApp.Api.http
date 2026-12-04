@@ -1,7 +1,7 @@
 @baseUrl = https://localhost:44310
 
 @teacherToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJTY2hvb2xBcHAuQ2xpZW50IiwiaXNzIjoiU2Nob29sQXBwLkFwaSIsImV4cCI6MTc5NjMwMTc0OCwic3ViIjoiNSIsImVtYWlsIjoidGVhY2hlckB0ZXN0LmNvbSIsIm5hbWUiOiJUZXN0IFRlYWNoZXIiLCJyb2xlIjoiVGVhY2hlciIsImlhdCI6MTc5NjI5ODE0OCwibmJmIjoxNzk2Mjk4MTQ4fQ.ONZKPrMqb8Cq-r3i-81TTgrP1_DAfhG49zEXp2_8ZFQ
-@studentToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJTY2hvb2xBcHAuQ2xpZW50IiwiaXNzIjoiU2Nob29sQXBwLkFwaSIsImV4cCI6MTc5NjMwMTg2MSwic3ViIjoiNiIsImVtYWlsIjoic3R1ZGVudEB0ZXN0LmNvbSIsIm5hbWUiOiJUZXN0IFN0dWRlbnQiLCJyb2xlIjoiU3R1ZGVudCIsImlhdCI6MTc5NjI5ODI2MSwibmJmIjoxNzk2Mjk4MjYxfQ.HaTL2CO_J4G_EM3ikKFcQORq72F7uD7DgeEXhqAhjBU
+@studentToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJTY2hvb2xBcHAuQ2xpZW50IiwiaXNzIjoiU2Nob29sQXBwLkFwaSIsImV4cCI6MTc5NjM2NDQyMywic3ViIjoiNiIsImVtYWlsIjoic3R1ZGVudEB0ZXN0LmNvbSIsIm5hbWUiOiJUZXN0IFN0dWRlbnQiLCJyb2xlIjoiU3R1ZGVudCIsImlhdCI6MTc5NjM2MDgyMywibmJmIjoxNzk2MzYwODIzfQ.x8bycKJjzIAev7_hrBYRqgE69nXmL1mn40AhvFo6G88
 
 
 ### Register a teacher
@@ -104,3 +104,9 @@ Authorization: Bearer {{teacherToken}}
 ### 10. Delete again (expect 404)
 DELETE {{baseUrl}}/api/records/4
 Authorization: Bearer {{teacherToken}}
+### 11) Subject summary (SqlDataAdapter + DataSet) - Student token -> 200 + JSON
+GET {{baseUrl}}/api/records/summary
+Authorization: Bearer {{studentToken}}
+
+### 12) Subject summary without a token -> 401
+GET {{baseUrl}}/api/records/summary

@@ -29,3 +29,11 @@ public class RecordDto
     public DateTime ExamDate { get; set; }
     public int CreatedBy { get; set; }
 }
+// Result of the disconnected (SqlDataAdapter + DataSet) per-subject summary.
+public class SubjectSummaryDto
+{
+    public string Subject { get; set; } = string.Empty;
+    public int RecordCount { get; set; }
+    public decimal AverageMarks { get; set; }
+    public decimal HighestMarks { get; set; }
+}

@@ -36,7 +36,13 @@ public class RecordsController : ControllerBase
         var record = await _records.GetByIdAsync(id);
         return record is null ? NotFound() : Ok(record);
     }
-
+    // DISCONNECTED report (SqlDataAdapter + DataSet) - Students and Teachers
+    [HttpGet("summary")]
+    [Authorize(Roles = AppRoles.Student + "," + AppRoles.Teacher)]
+    public IActionResult GetSubjectSummary()
+    {
+        return Ok(_records.GetSubjectSummary());
+    }
     // CREATE - Teachers only (a Student gets 403 Forbidden)
     [HttpPost]
     [Authorize(Roles = AppRoles.Teacher)]

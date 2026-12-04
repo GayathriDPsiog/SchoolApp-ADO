@@ -12,11 +12,11 @@ The API and the frontend are deployed together on **IIS Express** at `https://lo
 |---|---|
 | IDE | Visual Studio Community |
 | Backend | ASP.NET Core Web API, .NET 9, controllers (MVC pattern) |
-| Data access | ADO.NET – `Microsoft.Data.SqlClient` 6.1 (`SqlConnection`, `SqlCommand`, `SqlDataReader`), no ORM |
+| Data access | ADO.NET – `Microsoft.Data.SqlClient` 6.1 (`SqlConnection`, `SqlCommand`, `SqlDataReader`, `SqlDataAdapter` + `DataSet`), no ORM |
 | Database | SQL Server 2025, managed with SSMS |
 | Security | JWT bearer tokens, PBKDF2 password hashing (`PasswordHasher<T>`), role-based `[Authorize]` |
 | Frontend | AngularJS 1.8.3, `$http`, HTTP interceptor, Bootstrap 5 |
-| Backend tests | xUnit + Moq (30 tests) |
+| Backend tests | xUnit + Moq (34 tests) |
 | Frontend tests | Jasmine + Karma (ChromeHeadless), `$httpBackend` (21 tests) |
 | Hosting | IIS Express (localhost) – API and frontend on one site |
 | Source control | Git + GitHub |
@@ -33,6 +33,7 @@ ASP.NET Core Web API on IIS Express (https://localhost:44310/api/...)
    ├─ Controllers: AuthController, RecordsController, UsersController
    ├─ Data Access Layer (ADO.NET): IUserRepository / IRecordRepository
    │      UserRepository, RecordRepository  ← raw parameterized SQL
+   │      (SqlDataReader = connected, SqlDataAdapter + DataSet = disconnected)
    ▼
 SQL Server – SchoolAppDb (Users, StudentRecords)
 ```
@@ -124,6 +125,7 @@ Screenshots: `docs/screenshots/step15-iis-*.png`.
 | POST | `/api/auth/login` | anyone | 200 + JWT | 400, 401 |
 | GET | `/api/records` | Student, Teacher | 200 | 401 |
 | GET | `/api/records/{id}` | Student, Teacher | 200 | 401, 404 |
+| GET | `/api/records/summary` | Student, Teacher | 200 | 401 |
 | POST | `/api/records` | Teacher | 201 | 400, 401, 403, 409 |
 | PUT | `/api/records/{id}` | Teacher | 204 | 400, 401, 403, 404, 409 |
 | DELETE | `/api/records/{id}` | Teacher | 204 | 401, 403, 404 |
@@ -131,9 +133,16 @@ Screenshots: `docs/screenshots/step15-iis-*.png`.
 
 **401** = not logged in / invalid token. **403** = logged in but wrong role.
 
+### Disconnected data access (`SqlDataAdapter` + `DataSet`)
+
+`GET /api/records/summary` returns the number of records, the average marks and the highest marks per subject.
+`RecordRepository.GetSubjectSummary()` uses a `SqlDataAdapter` to `Fill` a `DataSet` (the adapter opens the connection, copies the rows into memory and closes the connection). The per-subject figures are then calculated on the in-memory `DataTable`, with no further database access.
+All other methods use the connected `SqlDataReader` approach. `SqlDataAdapter.Fill` has no async version, so this one method is synchronous.
+Verified in `SchoolApp.Api.http` (requests 11 and 12): 200 with JSON for a logged-in user, 401 without a token. Screenshots: `docs/screenshots/step16-adapter-*.png`.
+
 ## 8. Testing
 
-### Backend – xUnit + Moq (30 tests)
+### Backend – xUnit + Moq (34 tests)
 Visual Studio → **Test → Run All Tests**.
 
 | Test class | Covers |
@@ -141,6 +150,7 @@ Visual Studio → **Test → Run All Tests**.
 | `RecordsControllerTests` (16) | CRUD success, not found, invalid student, DB conflict → 409, unexpected exception propagates, role attributes (`[Authorize]`) |
 | `AuthControllerTests` (6) | register stores a hash not the password, duplicate email → 409, future DOB → 400, login success/wrong password/unknown email |
 | `DtoValidationTests` (8) | marks out of range, empty/null fields, invalid designation |
+| `SubjectSummaryTests` (4) | summary endpoint: valid list, empty list, data-layer exception propagates, `[Authorize]` roles |
 
 All tests follow **Arrange–Act–Assert**; Moq replaces `IRecordRepository`/`IUserRepository`, so no database is used.
 
@@ -168,12 +178,13 @@ In the Visual Studio PowerShell terminal, use `npm.cmd test` (PowerShell blocks 
 |---|---|
 | §1 VS, Web API, SQL Server, AngularJS, IIS Express | whole solution |
 | §2 Git check-in/check-out, push/pull | commit history of this repository |
-| §3 ADO.NET, raw SQL, `SqlConnection`/`SqlCommand`/`SqlDataReader`, no ORM, config-injected connection string, DAL | `Data/`, `appsettings.json` |
-| §4/§5 Backend unit tests (≥5, valid/edge/exception) with xUnit + Moq | `SchoolApp.Api.Tests` (30) |
+| §3 ADO.NET, raw SQL, `SqlConnection`/`SqlCommand`/`SqlDataReader`/`SqlDataAdapter`, no ORM, config-injected connection string, DAL | `Data/`, `appsettings.json`; `SqlDataAdapter` + `DataSet` in `RecordRepository.GetSubjectSummary()` |
+| §4/§5 Backend unit tests (≥5, valid/edge/exception) with xUnit + Moq | `SchoolApp.Api.Tests` (34) |
 | §4/§5 Frontend tests (≥2 components, success/error/role UI) with Jasmine + Karma | `frontend/tests` (21) |
 | §6 Deploy locally on IIS Express (API and frontend) | `Properties/launchSettings.json` → IIS Express profile; static files in `Program.cs`; section 6 above |
 | §7.3 ER design, normalization, joins | `db/01_schema.sql`, `RecordRepository` JOIN |
 | §7.4 Parameterized queries (SQL-injection safe) | every repository method |
+| §7.4 `SqlDataAdapter` + `DataSet` (disconnected access) | `RecordRepository.GetSubjectSummary()`, `GET /api/records/summary` |
 | §8 JWT, role-based authorization, hashed passwords | `TokenService`, `Program.cs`, `[Authorize]`, `AuthController` |
 | §9 Registration with Name, DOB, Designation, Email, Password | `RegisterDto`, Register form |
 | §10 CRUD (Teacher) / Read (Student) | `RecordsController` |

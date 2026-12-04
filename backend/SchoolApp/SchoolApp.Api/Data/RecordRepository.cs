@@ -108,7 +108,35 @@ public class RecordRepository : IRecordRepository
         await conn.OpenAsync();
         return await cmd.ExecuteNonQueryAsync() > 0;
     }
+    // DISCONNECTED access: SqlDataAdapter fills a DataSet in memory and closes the
+    // connection. The summary is then calculated on the in-memory DataTable.
+    // (SqlDataAdapter.Fill has no async version, so this method is synchronous.)
+    public IReadOnlyList<SubjectSummaryDto> GetSubjectSummary()
+    {
+        var dataSet = new DataSet("SchoolReport");
 
+        using (var conn = new SqlConnection(_connectionString))
+        using (var cmd = new SqlCommand(SelectSql + ";", conn))
+        using (var adapter = new SqlDataAdapter(cmd))
+        {
+            // Fill opens the connection, copies the rows into the DataSet, then closes it.
+            adapter.Fill(dataSet, "StudentRecords");
+        }   // connection is already closed here - everything below is in memory
+
+        var table = dataSet.Tables["StudentRecords"]!;
+
+        return table.AsEnumerable()
+            .GroupBy(row => row.Field<string>("Subject")!)
+            .Select(group => new SubjectSummaryDto
+            {
+                Subject = group.Key,
+                RecordCount = group.Count(),
+                AverageMarks = Math.Round(group.Average(row => row.Field<decimal>("Marks")), 2),
+                HighestMarks = group.Max(row => row.Field<decimal>("Marks"))
+            })
+            .OrderBy(summary => summary.Subject)
+            .ToList();
+    }
     // Explicit SqlDbType + size (instead of AddWithValue) so parameters match the table columns exactly
     private static void AddRecordParameters(SqlCommand cmd, RecordRequestDto dto)
     {

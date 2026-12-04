@@ -18,4 +18,5 @@ public interface IRecordRepository
     Task<int> CreateAsync(RecordRequestDto dto, int createdByTeacherId);
     Task<bool> UpdateAsync(int recordId, RecordRequestDto dto);
     Task<bool> DeleteAsync(int recordId);
+    IReadOnlyList<SubjectSummaryDto> GetSubjectSummary();
 }
