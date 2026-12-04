@@ -21,12 +21,17 @@ public class RecordsController : ControllerBase
         _users = users;
     }
 
-    // READ - Students and Teachers (§10)
+    // READ - Teachers see all records; a Student sees only their own (ID taken from the JWT "sub" claim)
     [HttpGet]
     [Authorize(Roles = AppRoles.Student + "," + AppRoles.Teacher)]
     public async Task<IActionResult> GetAll()
     {
-        return Ok(await _records.GetAllAsync());
+        var all = await _records.GetAllAsync();
+        if (!IsStudent()) return Ok(all);
+
+        var me = GetCurrentUserId();
+        if (me is null) return Unauthorized();
+        return Ok(all.Where(r => r.StudentId == me.Value).ToList());
     }
 
     [HttpGet("{id:int}")]
@@ -34,8 +39,14 @@ public class RecordsController : ControllerBase
     public async Task<IActionResult> GetById(int id)
     {
         var record = await _records.GetByIdAsync(id);
-        return record is null ? NotFound() : Ok(record);
+        if (record is null) return NotFound();
+
+        // A student asking for someone else's record gets 404, so record IDs of others are not revealed.
+        if (IsStudent() && record.StudentId != GetCurrentUserId()) return NotFound();
+        return Ok(record);
     }
+
+    private bool IsStudent() => User.FindFirst("role")?.Value == AppRoles.Student;
     // DISCONNECTED report (SqlDataAdapter + DataSet) - Students and Teachers
     [HttpGet("summary")]
     [Authorize(Roles = AppRoles.Student + "," + AppRoles.Teacher)]
