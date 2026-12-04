@@ -2,6 +2,7 @@
 
 A Student/Teacher records web application built with **ASP.NET Core Web API (.NET 9)** using **raw ADO.NET** for data access, **SQL Server**, and an **AngularJS 1.8** frontend.
 Students can **read** records; Teachers can **create, read, update and delete** them. Access is secured with **JWT** and **role-based authorization**.
+The API and the frontend are deployed together on **IIS Express** at `https://localhost:44310/index.html`.
 
 ---
 
@@ -17,16 +18,17 @@ Students can **read** records; Teachers can **create, read, update and delete** 
 | Frontend | AngularJS 1.8.3, `$http`, HTTP interceptor, Bootstrap 5 |
 | Backend tests | xUnit + Moq (30 tests) |
 | Frontend tests | Jasmine + Karma (ChromeHeadless), `$httpBackend` (21 tests) |
-| Hosting | IIS Express (localhost) |
+| Hosting | IIS Express (localhost) – API and frontend on one site |
 | Source control | Git + GitHub |
 
 ## 2. Architecture
 
 ```
-AngularJS (http://localhost:8080)
+Browser  →  https://localhost:44310/index.html   (AngularJS, served by IIS Express)
    │  $http + authInterceptor adds "Authorization: Bearer <JWT>"
    ▼
-ASP.NET Core Web API on IIS Express (https://localhost:44310)
+ASP.NET Core Web API on IIS Express (https://localhost:44310/api/...)
+   ├─ Static files: serves the frontend folder (no token needed)
    ├─ Middleware: CORS → Authentication (JWT) → Authorization (roles)
    ├─ Controllers: AuthController, RecordsController, UsersController
    ├─ Data Access Layer (ADO.NET): IUserRepository / IRecordRepository
@@ -53,7 +55,7 @@ SchoolApp-ADO/
 │   │   ├── Exceptions/            # DataConflictException
 │   │   ├── Models/                # User, AppRoles
 │   │   ├── Services/              # TokenService (JWT)
-│   │   ├── Program.cs             # DI, JWT, CORS, middleware pipeline
+│   │   ├── Program.cs             # DI, JWT, CORS, static files, middleware pipeline
 │   │   ├── appsettings.json       # connection string, JWT settings, CORS origins
 │   │   └── SchoolApp.Api.http     # manual API test requests
 │   └── SchoolApp.Api.Tests/       # xUnit + Moq tests
@@ -81,20 +83,40 @@ SchoolApp-ADO/
 
 1. **Database** – open `db/01_schema.sql` in SSMS and press F5.
 2. **Connection string** – in `backend/SchoolApp/SchoolApp.Api/appsettings.json`, set `Server=` to your SQL Server name (default instance: `localhost`).
-3. **API** – open `backend/SchoolApp/SchoolApp.sln`, select the **IIS Express** profile, press F5.
-   The browser opens `https://localhost:44310/openapi/v1.json`.
-4. **Frontend**
+3. **Frontend packages** (one time) – the page loads AngularJS from `frontend/node_modules`, so install it first:
    ```
    cd frontend
    npm install
-   npm start
    ```
-   Open `http://localhost:8080`.
+4. **Run on IIS Express** – open `backend/SchoolApp/SchoolApp.sln`, select the **IIS Express** profile and press **Ctrl + F5**.
+   The browser opens `https://localhost:44310/index.html`.
 5. **Accounts** – register through the Register tab (or `SchoolApp.Api.http`). Test accounts used during development:
    - Teacher: `teacher@test.com` / `Teacher@123`
    - Student: `student@test.com` / `Student@123`
 
-## 6. API endpoints
+*Optional fallback:* the frontend can also be served separately with `npm start` (`http://localhost:8080`). The API's CORS policy allows that origin, but this is not needed when using IIS Express.
+
+## 6. Deployment on IIS Express
+
+The API and the AngularJS frontend run together on one IIS Express site.
+
+- `Properties/launchSettings.json` – the **IIS Express** profile starts the site on `https://localhost:44310` and opens `index.html`.
+- `Program.cs` serves the `frontend` folder with `UseDefaultFiles` and `UseStaticFiles` using a `PhysicalFileProvider` that points at `..\..\..\frontend` (three levels up from `SchoolApp.Api`). The folder is read in place, so there is only one copy of the frontend code.
+- Static files are registered **before** CORS and authentication, so the login page loads without a token. Every `/api/*` route still requires a JWT.
+- `API_BASE_URL` in `frontend/app/app.module.js` is `https://localhost:44310/api`, so the browser calls the API on the same origin.
+
+Verified after deployment:
+
+| Check | Result |
+|---|---|
+| Teacher view through IIS Express | Add form, Edit and Delete buttons shown |
+| Student view through IIS Express | "Read-only view" badge, no CRUD controls |
+| `GET /api/records` without a token | 401 |
+| Karma frontend tests (`npm test`) | 21 of 21 pass |
+
+Screenshots: `docs/screenshots/step15-iis-*.png`.
+
+## 7. API endpoints
 
 | Method | URL | Allowed | Success | Errors |
 |---|---|---|---|---|
@@ -109,7 +131,7 @@ SchoolApp-ADO/
 
 **401** = not logged in / invalid token. **403** = logged in but wrong role.
 
-## 7. Testing
+## 8. Testing
 
 ### Backend – xUnit + Moq (30 tests)
 Visual Studio → **Test → Run All Tests**.
@@ -127,6 +149,7 @@ All tests follow **Arrange–Act–Assert**; Moq replaces `IRecordRepository`/`I
 cd frontend
 npm test
 ```
+In the Visual Studio PowerShell terminal, use `npm.cmd test` (PowerShell blocks `npm.ps1` under the default execution policy). Command Prompt accepts `npm test`.
 
 | Spec | Covers |
 |---|---|
@@ -139,7 +162,7 @@ npm test
 ### Manual API tests
 `SchoolApp.Api.http` contains requests for every endpoint, including expected 401/403/400/404 cases.
 
-## 8. Requirement checklist
+## 9. Requirement checklist
 
 | Requirement | Where |
 |---|---|
@@ -148,7 +171,7 @@ npm test
 | §3 ADO.NET, raw SQL, `SqlConnection`/`SqlCommand`/`SqlDataReader`, no ORM, config-injected connection string, DAL | `Data/`, `appsettings.json` |
 | §4/§5 Backend unit tests (≥5, valid/edge/exception) with xUnit + Moq | `SchoolApp.Api.Tests` (30) |
 | §4/§5 Frontend tests (≥2 components, success/error/role UI) with Jasmine + Karma | `frontend/tests` (21) |
-| §6 Deploy locally on IIS Express | `Properties/launchSettings.json` → IIS Express profile |
+| §6 Deploy locally on IIS Express (API and frontend) | `Properties/launchSettings.json` → IIS Express profile; static files in `Program.cs`; section 6 above |
 | §7.3 ER design, normalization, joins | `db/01_schema.sql`, `RecordRepository` JOIN |
 | §7.4 Parameterized queries (SQL-injection safe) | every repository method |
 | §8 JWT, role-based authorization, hashed passwords | `TokenService`, `Program.cs`, `[Authorize]`, `AuthController` |
@@ -157,7 +180,7 @@ npm test
 | §11 `$http`, JWT via interceptor, role-based UI | `frontend/app/` |
 | §12 Unit & regression testing | both test suites, re-run after every change |
 
-## 9. Issues met and decisions taken
+## 10. Issues met and decisions taken
 
 | Issue / decision | Resolution |
 |---|---|
@@ -168,4 +191,6 @@ npm test
 | IDENTITY gaps (e.g. IDs 5, 6, 1002) | Expected SQL Server behaviour: values are not reused after rollbacks and are cached in blocks of 1000 |
 | Dates shifting by one day (IST is UTC+5:30) | Frontend sends dates as `yyyy-MM-dd` strings instead of JS `Date` objects |
 | IIS Express HTTPS ports must be 44300–44399 | API runs on `https://localhost:44310` under IIS Express |
+| Frontend should also be deployed on IIS Express | Hosted inside the API site via static files (same origin, no second IIS site, no copied files) |
+| `npm test` blocked in PowerShell (`npm.ps1` execution policy) | Use `npm.cmd test` or Command Prompt; no system setting changed |
 | JWT signing key in `appsettings.json` | Acceptable for local development only; production would use User Secrets / environment variables |

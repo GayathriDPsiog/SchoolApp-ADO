@@ -26,7 +26,7 @@
     "IIS Express": {
       "commandName": "IISExpress",
       "launchBrowser": true,
-      "launchUrl": "openapi/v1.json",
+      "launchUrl": "index.html",
       "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" }
     }
   }

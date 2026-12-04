@@ -5,6 +5,7 @@ using Microsoft.IdentityModel.Tokens;
 using SchoolApp.Api.Data;
 using SchoolApp.Api.Models;
 using SchoolApp.Api.Services;
+using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -63,7 +64,16 @@ else
 {
     app.UseExceptionHandler();       // unhandled errors -> clean 500 JSON in production
 }
+// Serve the AngularJS frontend from the same site (IIS Express)
+var frontendPath = Path.GetFullPath(
+    Path.Combine(app.Environment.ContentRootPath, "..", "..", "..", "frontend"));
 
+if (Directory.Exists(frontendPath))
+{
+    var frontendFiles = new PhysicalFileProvider(frontendPath);
+    app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = frontendFiles });
+    app.UseStaticFiles(new StaticFileOptions { FileProvider = frontendFiles });
+}
 app.UseCors("Frontend");
 app.UseAuthentication();             // WHO are you?   (reads + validates the JWT)
 app.UseAuthorization();              // ARE YOU ALLOWED? (checks [Authorize] roles)
